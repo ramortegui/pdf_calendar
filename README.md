@@ -2,13 +2,13 @@
 
 ![pdf_calendar](https://github.com/ramortegui/pdf_calendar/blob/master/assets/static/images/pdfcalendar.png)
 
-To start your Phoenix server:
+PdfCalendar generates a downloadable PDF calendar for a selected month and year.
 
-  * Install dependencies with `mix deps.get`
-  * Install Node.js dependencies with `cd assets && npm install`
-  * Start Phoenix endpoint with `mix phx.server`
+## Development
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+Use the [development guide](AGENTS.md) to [start Phoenix](AGENTS.md#set-up-and-run),
+trace PDF generation, and [run the tests](AGENTS.md#verify-changes).
+Codex and Claude Code share this guide.
 
 Ready to run in production? Please [check our deployment guides](https://hexdocs.pm/phoenix/deployment.html).
 
