@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Check the public site from a client machine. No service credentials are needed.
+set -euo pipefail
+umask 077
+host=${1:?Usage: scripts/verify-calendar HOST}
+[[ $host =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] || { echo "Expected a bare hostname" >&2; exit 2; }
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp"
+
+# In CI, connect to the temporary proxy while retaining the real Host, SNI and cookie rules.
+options=(--globoff)
+if [[ $host == calendar.test ]]; then
+  options+=(--noproxy '*' --cacert "${TEST_CA:?Missing test certificate}"
+           --connect-to "$host:80:127.0.0.1:18080" --connect-to "$host:443:127.0.0.1:18443")
+fi
+
+fail() { echo "Calendar verification failed: $*" >&2; exit 1; }
+request() {
+  curl -q -sS --max-time 30 --max-filesize 10485760 "${options[@]}" "$@"
+}
+
+# Do not follow redirects. A redirect on HTTPS indicates a proxy loop or wrong origin.
+origin="https://$host"
+redirect=$(request -o /dev/null -w '%{response_code} %{redirect_url}' "http://$host/")
+case "$redirect" in
+  "301 $origin/"|"302 $origin/"|"307 $origin/"|"308 $origin/") ;;
+  *) fail "HTTP did not redirect to $origin/" ;;
+esac
+status=$(request -c cookies -o form -w '%{response_code}' "$origin/")
+[[ $status == 200 ]] || fail "HTTPS form returned $status"
+grep -q 'name="pcal\[month\]"' form && grep -q 'name="pcal\[year\]"' form || fail "calendar form missing"
+
+for asset in css js; do
+  path=$(sed -n "s|.*[\"']/\($asset/app[^\"']*\)[\"'].*|\1|p" form)
+  [[ -n $path ]] || fail "missing $asset link"
+  status=$(request -D headers -o "$asset" -w '%{response_code}' "$origin/$path")
+  [[ $status == 200 && -s $asset ]] || fail "$asset asset did not load"
+  case "$asset" in
+    css) grep -Eiq '^content-type: text/css' headers || fail "unexpected stylesheet type" ;;
+    js) grep -Eiq '^content-type: (text|application)/javascript' headers || fail "unexpected script type" ;;
+  esac
+done
+
+sed -n 's/.*name="_csrf_token"[^>]*value="\([^"]*\)".*/\1/p' form | tr -d '\n' > token
+[[ -s token ]] || fail "missing CSRF token"
+year=$(date -u +%Y)
+status=$(request -b cookies --data-urlencode '_csrf_token@token' \
+  -d "pcal[month]=3&pcal[year]=$year" -D headers -o calendar.pdf -w '%{response_code}' "$origin/")
+[[ $status == 200 ]] || fail "download returned $status"
+grep -Eiq '^content-type: application/pdf' headers || fail "expected a PDF"
+grep -Eiq "^content-disposition: attachment; filename=\"3_$year\\.pdf\"" headers || fail "wrong filename"
+gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=txtwrite -sOutputFile=calendar.txt calendar.pdf
+grep -Eq "^[[:space:]]*March[[:space:]]+$year[[:space:]]*$" calendar.txt || fail "wrong calendar heading"
+echo "Verified $origin/ redirect, form, CSS, JavaScript and March $year PDF"

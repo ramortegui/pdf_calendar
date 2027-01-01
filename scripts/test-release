@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Start the packaged application and a real TLS proxy on loopback only.
+set -euo pipefail
+umask 077
+root=$(cd "$(dirname "$0")/.." && pwd)
+release="$root/_build/prod/rel/pdf_calendar/bin/pdf_calendar"
+tmp=$(mktemp -d)
+app=
+proxy=
+cleanup() {
+  if [[ -n ${proxy:-} ]]; then kill "$proxy" 2>/dev/null || true; fi
+  if [[ -n ${app:-} ]]; then kill "$app" 2>/dev/null || true; fi
+  wait || true
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+cd "$tmp"
+export PHX_HOST=calendar.test PORT=14001
+SECRET_KEY_BASE=$(openssl rand -hex 64)
+export SECRET_KEY_BASE
+
+# Exercise the actual release configuration without opening a socket.
+expect_rejection() {
+  if env "$1" "$release" eval ':ok' >validation.log 2>&1 ||
+    ! grep -q "${1%%=*} must" validation.log; then
+    echo "Expected a configuration error for ${1%%=*}" >&2
+    exit 1
+  fi
+}
+expect_rejection PHX_HOST=https://calendar.test
+expect_rejection PORT=65536
+expect_rejection SECRET_KEY_BASE=short
+
+"$release" start > release.log 2>&1 &
+app=$!
+unset SECRET_KEY_BASE
+
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=calendar.test \
+  -addext subjectAltName=DNS:calendar.test -keyout key.pem -out cert.pem 2>openssl.log
+cat > nginx.conf <<'NGINX'
+daemon off;
+pid nginx.pid;
+error_log stderr crit;
+events {}
+http {
+  access_log off;
+  client_body_temp_path body;
+  proxy_temp_path proxy;
+  fastcgi_temp_path fastcgi;
+  scgi_temp_path scgi;
+  uwsgi_temp_path uwsgi;
+  server {
+    listen 127.0.0.1:18080;
+    listen 127.0.0.1:18443 ssl;
+    server_name calendar.test;
+    ssl_certificate cert.pem;
+    ssl_certificate_key key.pem;
+    location / {
+      proxy_set_header Host $host;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      proxy_pass http://127.0.0.1:14001;
+    }
+  }
+}
+NGINX
+nginx -p "$tmp/" -c nginx.conf -e stderr &
+proxy=$!
+
+for attempt in {1..30}; do
+  kill -0 "$app" 2>/dev/null || { echo "Release stopped during startup" >&2; exit 1; }
+  kill -0 "$proxy" 2>/dev/null || { echo "Proxy stopped during startup" >&2; exit 1; }
+  if curl -q --noproxy '*' -fs --max-time 2 --cacert cert.pem \
+      --connect-to calendar.test:443:127.0.0.1:18443 https://calendar.test/ -o /dev/null; then
+    TEST_CA="$tmp/cert.pem" "$root/scripts/verify-calendar" calendar.test
+    exit 0
+  fi
+  sleep 1
+done
+echo "Timed out waiting for the release behind nginx" >&2
+exit 1

@@ -13,6 +13,50 @@ to redirect HTTP to HTTPS. Set `PHX_HOST` to the public hostname without a
 scheme or port. Use a private, persistent `SECRET_KEY_BASE` from your deployment
 environment. Never commit it.
 
+### Before rollout
+
+Run the following from the release directory as the service account with the
+same environment the service will use. This loads the runtime configuration
+without opening a port. It checks the hostname, port range, minimum 64-byte
+secret and availability of `pcal`, `ps2pdf` and `gs`.
+
+```sh
+bin/pdf_calendar eval 'IO.puts("Release configuration OK")'
+```
+
+Verify that the service uses a persistent secret from the deployment secret
+store across restarts. The command cannot verify persistence. Never log the
+secret, session cookies or CSRF tokens.
+
+For nginx, the HTTPS server should forward requests like this. Match the
+upstream port to `PORT` (default 4001). Configure the public HTTP listener
+to redirect to the same host over HTTPS.
+
+```nginx
+location / {
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_pass http://127.0.0.1:4001;
+}
+```
+
+### Check the public endpoint
+
+From a trusted client with the repository checkout, Bash, curl and Ghostscript,
+run the following against the deployed hostname. No application secrets are
+needed on the client.
+
+```sh
+scripts/verify-calendar calendar.example.org
+```
+
+The check expects one HTTP redirect to the same host over HTTPS. It verifies
+the TLS certificate, loads the form and its CSS and JavaScript, and submits
+the form with the session cookie and CSRF token. It checks the attachment
+name and reads the March heading for the current UTC year from the PDF.
+Record the environment, deployed commit, results and any blockers in
+[issue #42](https://github.com/ramortegui/pdf_calendar/issues/42).
+
 ## Calendar generation
 
 `PdfCalendar.Pcal` passes the validated integers as separate command arguments.
