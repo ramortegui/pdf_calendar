@@ -11,7 +11,10 @@ import Config
 config :pdf_calendar, PdfCalendarWeb.Endpoint,
   url: [host: "localhost"],
   secret_key_base: "pVuYuTMXaYrW1l5vm5spN0tCxF0+3G6XPjhCiLR6PUueSe3hpXGXVK9d21Dw65PN",
-  render_errors: [formats: [html: PdfCalendarWeb.ErrorView, json: PdfCalendarWeb.ErrorView], layout: false],
+  render_errors: [
+    formats: [html: PdfCalendarWeb.ErrorView, json: PdfCalendarWeb.ErrorView],
+    layout: false
+  ],
   pubsub_server: PdfCalendar.PubSub
 
 # Configures Elixir's Logger
