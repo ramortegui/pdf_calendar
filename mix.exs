@@ -8,6 +8,7 @@ defmodule PdfCalendar.MixProject do
       elixir: "~> 1.5",
       elixirc_paths: elixirc_paths(Mix.env()),
       compilers: [:phoenix, :gettext] ++ Mix.compilers(),
+      aliases: [security: "sobelow --private --strict --skip --exit high"],
       start_permanent: Mix.env() == :prod,
       deps: deps()
     ]
@@ -44,6 +45,7 @@ defmodule PdfCalendar.MixProject do
       {:gettext, "~> 0.11"},
       {:jason, "~> 1.0"},
       {:plug_cowboy, "~> 2.0"},
+      {:sobelow, "~> 0.13.0", only: [:dev, :test], runtime: false},
       {:pcal, git: "https://github.com/ramortegui/pcal.git", tag: "v0.1.2"}
     ]
   end
