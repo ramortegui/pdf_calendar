@@ -1,4 +1,4 @@
-# PdfCalendar [![Build Status](https://travis-ci.com/ramortegui/pdf_calendar.svg?branch=master)](https://travis-ci.com/ramortegui/pdf_calendar)
+# PdfCalendar [![Elixir CI](https://github.com/ramortegui/pdf_calendar/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ramortegui/pdf_calendar/actions/workflows/ci.yml)
 
 ![pdf_calendar](https://github.com/ramortegui/pdf_calendar/blob/master/assets/static/images/pdfcalendar.png)
 
