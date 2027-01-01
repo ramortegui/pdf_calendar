@@ -23,12 +23,13 @@ No database setup or migrations are required.
 
 - Use an isolated environment for the legacy runtimes in `.tool-versions`.
   The verified combination is Elixir 1.9.4, Erlang/OTP 22.2.7
-  and Node.js 13.2.0 (npm 6). The older `.travis.yml` lists Elixir 1.7.4 and
+  and Node.js 13.2.0 (npm 6). Legacy Travis builds used Elixir 1.7.4 and
   OTP 21.2. Check `elixir --version` and `node --version` if setup fails.
 - PDF generation runs `pcal` to produce PostScript and Ghostscript's `ps2pdf`
   to convert it to PDF. Install both system packages (on Debian/Ubuntu,
-  `sudo apt-get install pcal ghostscript`) and check that both commands
-  are on `PATH` with `command -v pcal && command -v ps2pdf`.
+  `sudo apt-get install pcal ghostscript`). Check that the generator,
+  converter and PDF reader are available with
+  `command -v pcal && command -v ps2pdf && command -v gs`.
 - Install Git for the `:pcal` dependency and, on Linux, `inotify-tools` for
   live reload. On a fresh Mix installation, run `mix local.hex` and
   `mix local.rebar` once.
@@ -51,20 +52,26 @@ Edit frontend sources in `assets/`. Keep generated files in `priv/static/`,
 Run the relevant ExUnit test file for a focused check.
 
 ```sh
-# Month and year validation (one valid changeset)
+# Month and year validation
 mix test test/pdf_calendar/pcal_test.exs
-# Calendar form (GET /)
+# Calendar controller
 mix test test/pdf_calendar_web/controllers/page_controller_test.exs
 ```
 
-Neither test exercises the download. For changes to PDF generation, submit
-the form for March of the current year. Check that `3_<year>.pdf` opens and
-shows the selected month and year.
+For a manual download check, submit the form for March of the current year.
+Check that `3_<year>.pdf` opens and shows the selected month and year.
 
-Run the full checks from `.travis.yml` before submitting code changes.
+Run these checks before submitting code changes. Use `mix test --cover`
+in place of `mix test` to see coverage by module and generate HTML in `cover/`.
 
 ```sh
 mix format --check-formatted
 mix credo --strict
 mix test
 ```
+
+- When `mix.exs` defines the `security` alias, run `mix security` and review
+  the Sobelow findings. See `docs/security.md` for the deployment checks.
+- For branches with `tools/lint/package.json`, use Node.js 22 for Biome.
+  Run `npm ci --prefix tools/lint --ignore-scripts` followed by
+  `npm run lint --prefix tools/lint`. Keep Node.js 13 for the webpack build.
