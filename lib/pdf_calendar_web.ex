@@ -22,7 +22,7 @@ defmodule PdfCalendarWeb do
       use Phoenix.Controller, namespace: PdfCalendarWeb
 
       import Plug.Conn
-      import PdfCalendarWeb.Gettext
+      use Gettext, backend: PdfCalendarWeb.Gettext
       alias PdfCalendarWeb.Router.Helpers, as: Routes
     end
   end
@@ -33,14 +33,11 @@ defmodule PdfCalendarWeb do
         root: "lib/pdf_calendar_web/templates",
         namespace: PdfCalendarWeb
 
-      # Import convenience functions from controllers
-      import Phoenix.Controller, only: [get_flash: 1, get_flash: 2, view_module: 1]
-
       # Use all HTML functionality (forms, tags, etc)
       use Phoenix.HTML
 
       import PdfCalendarWeb.ErrorHelpers
-      import PdfCalendarWeb.Gettext
+      use Gettext, backend: PdfCalendarWeb.Gettext
       alias PdfCalendarWeb.Router.Helpers, as: Routes
     end
   end
@@ -56,7 +53,7 @@ defmodule PdfCalendarWeb do
   def channel do
     quote do
       use Phoenix.Channel
-      import PdfCalendarWeb.Gettext
+      use Gettext, backend: PdfCalendarWeb.Gettext
     end
   end
 

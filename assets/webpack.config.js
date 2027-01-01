@@ -1,23 +1,15 @@
-const path = require('path');
-const glob = require('glob');
-const MiniCssExtractPlugin = require('mini-css-extract-plugin');
-const TerserPlugin = require('terser-webpack-plugin');
-const OptimizeCSSAssetsPlugin = require('optimize-css-assets-webpack-plugin');
+const path = require('node:path');
+const { globSync } = require('node:fs');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 
-module.exports = (env, options) => ({
-  optimization: {
-    minimizer: [
-      new TerserPlugin({ cache: true, parallel: true, sourceMap: false }),
-      new OptimizeCSSAssetsPlugin({})
-    ]
-  },
-  entry: {
-      './js/app.js': ['./js/app.js'].concat(glob.sync('./vendor/**/*.js'))
-  },
+module.exports = (_env, options) => ({
+  devtool: options.mode === 'development' ? 'inline-source-map' : false,
+  experiments: { css: true },
+  entry: ['./js/app.js', ...globSync('vendor/**/*.js').map(file => `./${file}`)],
   output: {
-    filename: 'app.js',
-    path: path.resolve(__dirname, '../priv/static/js')
+    filename: 'js/app.js',
+    cssFilename: 'css/app.css',
+    path: path.resolve(__dirname, '../priv/static')
   },
   stats: {
     colors: !/^win/i.test(process.platform)
@@ -30,15 +22,10 @@ module.exports = (env, options) => ({
         use: {
           loader: 'babel-loader'
         }
-      },
-      {
-        test: /\.css$/,
-        use: [MiniCssExtractPlugin.loader, 'css-loader']
       }
     ]
   },
   plugins: [
-    new MiniCssExtractPlugin({ filename: '../css/app.css' }),
-    new CopyWebpackPlugin([{ from: 'static/', to: '../' }])
+    new CopyWebpackPlugin({ patterns: [{ from: 'static' }] })
   ]
 });

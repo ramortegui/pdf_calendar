@@ -8,7 +8,7 @@ defmodule PdfCalendar.Application do
   def start(_type, _args) do
     # List all child processes to be supervised
     children = [
-      # Start the endpoint when the application starts
+      {Phoenix.PubSub, name: PdfCalendar.PubSub},
       PdfCalendarWeb.Endpoint
       # Starts a worker by calling: PdfCalendar.Worker.start_link(arg)
       # {PdfCalendar.Worker, arg},

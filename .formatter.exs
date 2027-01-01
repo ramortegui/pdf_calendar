@@ -1,4 +1,9 @@
 [
   import_deps: [:phoenix],
-  inputs: ["*.{ex,exs}", "{config,lib,test}/**/*.{ex,exs}"]
+  inputs: [
+    ".formatter.exs",
+    ".credo.exs",
+    "*.{ex,exs}",
+    "{config,lib,rel,test}/**/*.{ex,exs}"
+  ]
 ]
