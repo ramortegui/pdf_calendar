@@ -37,8 +37,9 @@ jobs:
           elixir --version
           mix local.hex --force
           mix local.rebar --force
+          lockfile=$(sha256sum mix.lock)
           mix deps.get
-          git diff --exit-code -- mix.lock
+          echo "$lockfile" | sha256sum --check
           mix deps.compile
 
       - name: Check formatting
