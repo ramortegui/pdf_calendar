@@ -5,7 +5,7 @@ defmodule PdfCalendarWeb.Gettext do
   By using [Gettext](https://hexdocs.pm/gettext),
   your module gains a set of macros for translations, for example:
 
-      import PdfCalendarWeb.Gettext
+      use Gettext, backend: PdfCalendarWeb.Gettext
 
       # Simple translation
       gettext("Here is the string to translate")
@@ -20,5 +20,5 @@ defmodule PdfCalendarWeb.Gettext do
 
   See the [Gettext Docs](https://hexdocs.pm/gettext) for detailed usage.
   """
-  use Gettext, otp_app: :pdf_calendar
+  use Gettext.Backend, otp_app: :pdf_calendar
 end

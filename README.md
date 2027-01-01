@@ -10,12 +10,21 @@ Use the [development guide](AGENTS.md) to [start Phoenix](AGENTS.md#set-up-and-r
 trace PDF generation, and [run the tests](AGENTS.md#verify-changes).
 Codex and Claude Code share this guide.
 
-Ready to run in production? Please [check our deployment guides](https://hexdocs.pm/phoenix/deployment.html).
+## Build a release
 
-## Learn more
+The application uses native Mix releases. Install the [development prerequisites](AGENTS.md#set-up-and-run)
+and run these commands from the project root.
 
-  * Official website: http://www.phoenixframework.org/
-  * Guides: https://hexdocs.pm/phoenix/overview.html
-  * Docs: https://hexdocs.pm/phoenix
-  * Mailing list: http://groups.google.com/group/phoenix-talk
-  * Source: https://github.com/phoenixframework/phoenix
+```sh
+MIX_ENV=prod mix deps.get --only prod --check-locked
+npm ci --prefix assets
+npm run deploy --prefix assets
+MIX_ENV=prod mix phx.digest
+MIX_ENV=prod mix release
+```
+
+The release host needs `pcal` and Ghostscript on `PATH`. Configure `PHX_HOST`
+and `SECRET_KEY_BASE` in the deployment environment. Generate the secret once
+with `mix phx.gen.secret`. The release binds to `127.0.0.1` on `PORT` (default
+4001) and expects a [local HTTPS reverse proxy](docs/security.md#deployment).
+Start it with `_build/prod/rel/pdf_calendar/bin/pdf_calendar start`.

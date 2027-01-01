@@ -1,25 +1,27 @@
 # Phoenix security checks
 
-Run `mix deps.get` and then `mix security` from the repository root in
-development or test. The command runs Sobelow without an update check. Syntax
-errors and high-confidence findings fail the check. Review medium- and
-low-confidence findings in the output even when the command succeeds.
+Run `mix security` from the repository root after `mix deps.get`. The alias
+runs Sobelow with a nonzero exit status for high-confidence findings.
+Review lower-confidence findings in the output too. No findings are skipped.
 
-## Deployment follow-up
+## Deployment
 
-The single fingerprint in `.sobelow-skips` covers `Config.HTTPS` in
-`config/prod.exs`. The checked-in production template uses a placeholder
-host and imports deployment-specific settings from `prod.secret.exs`.
-The scan cannot confirm whether a deployment serves the calendar over HTTPS.
-Before deploying, verify TLS, HTTP redirects and HSTS at the public endpoint.
-Remove this fingerprint when HTTPS is configured in the tracked endpoint
-settings. To review all findings without this exception, run
-`mix sobelow --private --strict`.
+The production endpoint listens on loopback behind a local HTTPS reverse proxy.
+The proxy must overwrite `X-Forwarded-Proto` with the original connection scheme
+and preserve the public host. The endpoint uses this header to decide whether
+to redirect HTTP to HTTPS. Set `PHX_HOST` to the public hostname without a
+scheme or port. Use a private, persistent `SECRET_KEY_BASE` from your deployment
+environment. Never commit it.
 
-## Download advisory
+## Calendar generation
 
-Sobelow reports a dynamic file path in `PageController.download/2`.
-`pdf_name/0` generates that path under `/tmp` using random bytes. The
-month and year select the calendar and its suggested download name.
-Keep request parameters out of the server-side file path when changing
-the download flow.
+`PdfCalendar.Pcal` passes the validated integers as separate command arguments.
+The executable names are fixed. Temporary paths come from the system temp
+directory and a random identifier. Keep user input out of file paths and shell
+commands. The converter returns the PDF on stdout, and the generator removes
+its private directory even if conversion fails.
+
+Sobelow may flag these operations and the content security policy supplied
+through a module attribute. The browser pipeline sets the policy in
+`lib/pdf_calendar_web/router.ex`. The security header test checks the rendered
+response. Only development live reload needs inline styles.

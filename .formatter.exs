@@ -1,5 +1,5 @@
 [
-  import_deps: [:phoenix, :distillery],
+  import_deps: [:phoenix],
   inputs: [
     ".formatter.exs",
     ".credo.exs",

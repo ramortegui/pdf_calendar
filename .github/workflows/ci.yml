@@ -16,30 +16,31 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # Hex image for .tool-versions: Elixir 1.9.4, OTP 22.2.7, Debian Bullseye.
-    container: hexpm/elixir@sha256:bbf442691c12e42153e521b6a25426d46342887d8f2193290df6079a8986c77e
     env:
       MIX_ENV: test
     steps:
-      - name: Install Git and PDF tools
-        run: |
-          # The image's historic security mirror returns 404 for Bullseye.
-          echo 'deb http://deb.debian.org/debian bullseye main' > /etc/apt/sources.list
-          apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git pcal ghostscript
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Fetch and compile locked dependencies
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .tool-versions
+          package-manager-cache: false
+
+      - name: Install PDF tools
         run: |
-          elixir --version
-          mix local.hex --force
-          mix local.rebar --force
-          lockfile=$(sha256sum mix.lock)
-          mix deps.get
-          echo "$lockfile" | sha256sum --check
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pcal ghostscript
+
+      - name: Compile locked dependencies
+        run: |
+          mix deps.get --check-locked
           mix deps.compile
 
       - name: Check formatting
@@ -49,13 +50,16 @@ jobs:
         run: mix credo --strict
 
       - name: Run Sobelow
-        run: |
-          # This also lets the workflow run before the security PR lands.
-          if grep -q '"sobelow":' mix.lock; then
-            mix security
-          else
-            echo "::notice::Sobelow is not installed on this revision."
-          fi
+        run: mix security
 
       - name: Test with coverage
         run: mix test --cover
+
+      - name: Build production assets and release
+        env:
+          MIX_ENV: prod
+        run: |
+          npm ci --prefix assets
+          npm run deploy --prefix assets
+          mix phx.digest
+          mix release

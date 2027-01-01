@@ -1,6 +1,4 @@
-// We need to import the CSS so that webpack will load it.
-// The MiniCssExtractPlugin is used to separate it out into
-// its own CSS file.
+// Webpack emits the imported stylesheet as css/app.css.
 import "../css/app.css"
 
 // webpack automatically bundles all modules in your

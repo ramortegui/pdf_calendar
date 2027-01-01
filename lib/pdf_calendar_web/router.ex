@@ -2,9 +2,9 @@ defmodule PdfCalendarWeb.Router do
   use PdfCalendarWeb, :router
 
   @csp "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'"
-  if Application.get_env(:pdf_calendar, PdfCalendarWeb.Endpoint)[:code_reloader] do
-    # Webpack 4 evaluates development bundles and Phoenix hides the live reload iframe inline.
-    @csp @csp <> "; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"
+  if Application.compile_env(:pdf_calendar, [PdfCalendarWeb.Endpoint, :code_reloader], false) do
+    # Phoenix hides the live reload iframe with an inline style.
+    @csp @csp <> "; style-src 'self' 'unsafe-inline'"
   end
 
   pipeline :browser do
