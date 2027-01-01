@@ -28,3 +28,14 @@ and `SECRET_KEY_BASE` in the deployment environment. Generate the secret once
 with `mix phx.gen.secret`. The release binds to `127.0.0.1` on `PORT` (default
 4001) and expects a [local HTTPS reverse proxy](docs/security.md#deployment).
 Start it with `_build/prod/rel/pdf_calendar/bin/pdf_calendar start`.
+
+## Verify a release
+
+Run `scripts/test-release` after building the release. This starts the packaged
+application behind a temporary nginx HTTPS proxy on loopback, checks the form
+and assets, and downloads and reads a calendar PDF. CI runs the same check.
+It requires Bash, curl, nginx, OpenSSL, and the PDF tools. It uses its own
+certificate and secret and needs ports 14001, 18080 and 18443 free.
+
+See the [deployment checks](docs/security.md#deployment) for verifying the
+service account and the public site.

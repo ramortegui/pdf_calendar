@@ -33,10 +33,10 @@ jobs:
           node-version-file: .tool-versions
           package-manager-cache: false
 
-      - name: Install PDF tools
+      - name: Install PDF and release test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pcal ghostscript
+          sudo apt-get install -y --no-install-recommends pcal ghostscript nginx openssl
 
       - name: Compile locked dependencies
         run: |
@@ -63,3 +63,6 @@ jobs:
           npm run deploy --prefix assets
           mix phx.digest
           mix release
+
+      - name: Verify the packaged release behind HTTPS
+        run: scripts/test-release
