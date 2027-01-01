@@ -1,0 +1,6 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "files": {
+    "includes": ["assets/js/**/*.js", "assets/webpack.config.js", "assets/css/**/*.css", "!!assets/css/phoenix.css"]
+  }
+}

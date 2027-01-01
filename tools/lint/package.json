@@ -1,0 +1,10 @@
+{
+  "name": "pdf-calendar-lint",
+  "private": true,
+  "scripts": {
+    "lint": "cd ../.. && biome lint --error-on-warnings assets/js assets/css assets/webpack.config.js"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  }
+}
